@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    container_name: financiera_web
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mariadb
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: financiera_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: droopyst_testFinanciera
+      MYSQL_USER: droopyst_test
+      MYSQL_PASSWORD: M3nd0z@2020.
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d   
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: financiera_phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mariadb
+      PMA_USER: droopyst_test
+      PMA_PASSWORD: M3nd0z@2020.
+      UPLOAD_LIMIT: 64M
+
+volumes:
+  db_data:
+
+scheduler:
+    image: php:8.2-cli
+    container_name: financiera_scheduler
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mariadb
+    entrypoint: [ "sh", "-c", "while true; do php /var/www/html/reports/generate_reports.php --start=$(date -d '7 days ago' +%Y-%m-%d) --end=$(date +%Y-%m-%d); sleep 86400; done" ]
